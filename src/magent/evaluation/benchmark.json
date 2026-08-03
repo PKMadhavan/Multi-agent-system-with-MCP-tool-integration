@@ -1,0 +1,85 @@
+{
+  "name": "cleantech-policy-benchmark-v1",
+  "description": "12 domain-specific tasks (7 research, 5 numeric) used to score end-to-end routing and tool-use correctness of the orchestrator + specialist agents.",
+  "tasks": [
+    {
+      "id": "research_01",
+      "query": "What is a carbon tax?",
+      "expected_agent": "research_agent",
+      "expected_source": "carbon_pricing.md",
+      "expected_keywords": ["carbon", "tax", "price"]
+    },
+    {
+      "id": "research_02",
+      "query": "Explain the difference between an investment tax credit and a production tax credit.",
+      "expected_agent": "research_agent",
+      "expected_source": "renewable_incentives.md",
+      "expected_keywords": ["investment tax credit", "production tax credit"]
+    },
+    {
+      "id": "research_03",
+      "query": "What is the EU Emissions Trading System?",
+      "expected_agent": "research_agent",
+      "expected_source": "carbon_pricing.md",
+      "expected_keywords": ["EU ETS", "cap-and-trade"]
+    },
+    {
+      "id": "research_04",
+      "query": "Describe the difference between Scope 1, Scope 2, and Scope 3 emissions.",
+      "expected_agent": "research_agent",
+      "expected_source": "emissions_reporting.md",
+      "expected_keywords": ["Scope 1", "Scope 2", "Scope 3"]
+    },
+    {
+      "id": "research_05",
+      "query": "What is pumped-storage hydropower?",
+      "expected_agent": "research_agent",
+      "expected_source": "grid_storage.md",
+      "expected_keywords": ["pumped-storage", "reservoir"]
+    },
+    {
+      "id": "research_06",
+      "query": "What are feed-in tariffs?",
+      "expected_agent": "research_agent",
+      "expected_source": "renewable_incentives.md",
+      "expected_keywords": ["feed-in tariff"]
+    },
+    {
+      "id": "research_07",
+      "query": "What is a renewable portfolio standard?",
+      "expected_agent": "research_agent",
+      "expected_source": "renewable_incentives.md",
+      "expected_keywords": ["renewable portfolio standard"]
+    },
+    {
+      "id": "data_01",
+      "query": "Calculate 1200 * 0.35",
+      "expected_agent": "data_agent",
+      "expected_value": 420.0
+    },
+    {
+      "id": "data_02",
+      "query": "What is 45000 - 45000 * 0.22?",
+      "expected_agent": "data_agent",
+      "expected_value": 35100.0
+    },
+    {
+      "id": "data_03",
+      "query": "Compute (100 + 50) / 3",
+      "expected_agent": "data_agent",
+      "expected_value": 50.0
+    },
+    {
+      "id": "data_04",
+      "query": "What is 250 * 4 - 100?",
+      "expected_agent": "data_agent",
+      "expected_value": 900.0
+    },
+    {
+      "id": "data_05",
+      "query": "Calculate sqrt(144) + 10",
+      "expected_agent": "data_agent",
+      "expected_value": 22.0
+    }
+  ]
+}

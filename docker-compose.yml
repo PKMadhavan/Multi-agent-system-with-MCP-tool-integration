@@ -1,0 +1,133 @@
+x-common-env: &common-env
+  LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+  MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-dev-shared-secret}
+  TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-local}
+  CHROMA_PERSIST_DIR: /app/data/chroma
+  KB_SOURCE_DIR: /app/data/knowledge_base
+  # Service-to-service URLs use compose DNS names, not localhost.
+  MCP_CALCULATOR_URL: http://mcp-calculator:9001
+  MCP_WEB_SEARCH_URL: http://mcp-web-search:9002
+  MCP_KNOWLEDGE_BASE_URL: http://mcp-knowledge-base:9003
+  RESEARCH_AGENT_URL: http://agent-research:8100
+  DATA_AGENT_URL: http://agent-data:8200
+  ORCHESTRATOR_URL: http://orchestrator:8000
+
+services:
+  # One-shot job: populates the shared Chroma volume, then exits.
+  # Everything that depends on a populated knowledge base waits for this
+  # to complete successfully.
+  kb-loader:
+    build: .
+    command: ["python", "-m", "magent.ingestion.build_kb"]
+    environment: *common-env
+    volumes:
+      - chroma_data:/app/data/chroma
+    restart: "no"
+
+  mcp-calculator:
+    build: .
+    command: ["python", "-m", "magent.mcp_tools.calculator_server"]
+    environment:
+      <<: *common-env
+      MCP_CALCULATOR_HOST: 0.0.0.0
+      MCP_CALCULATOR_PORT: 9001
+    ports: ["9001:9001"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9001/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mcp-web-search:
+    build: .
+    command: ["python", "-m", "magent.mcp_tools.web_search_server"]
+    environment:
+      <<: *common-env
+      MCP_WEB_SEARCH_HOST: 0.0.0.0
+      MCP_WEB_SEARCH_PORT: 9002
+    ports: ["9002:9002"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9002/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mcp-knowledge-base:
+    build: .
+    command: ["python", "-m", "magent.mcp_tools.knowledge_base_server"]
+    environment:
+      <<: *common-env
+      MCP_KNOWLEDGE_BASE_HOST: 0.0.0.0
+      MCP_KNOWLEDGE_BASE_PORT: 9003
+    volumes:
+      - chroma_data:/app/data/chroma
+    ports: ["9003:9003"]
+    depends_on:
+      kb-loader:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9003/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  agent-research:
+    build: .
+    command: ["python", "-m", "magent.agents.research_agent"]
+    environment:
+      <<: *common-env
+      RESEARCH_AGENT_HOST: 0.0.0.0
+      RESEARCH_AGENT_PORT: 8100
+    ports: ["8100:8100"]
+    depends_on:
+      mcp-knowledge-base:
+        condition: service_healthy
+      mcp-web-search:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8100/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  agent-data:
+    build: .
+    command: ["python", "-m", "magent.agents.data_agent"]
+    environment:
+      <<: *common-env
+      DATA_AGENT_HOST: 0.0.0.0
+      DATA_AGENT_PORT: 8200
+    ports: ["8200:8200"]
+    depends_on:
+      mcp-calculator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8200/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  orchestrator:
+    build: .
+    command: ["python", "-m", "magent.agents.orchestrator_agent"]
+    environment:
+      <<: *common-env
+      ORCHESTRATOR_HOST: 0.0.0.0
+      ORCHESTRATOR_PORT: 8000
+    ports: ["8000:8000"]
+    depends_on:
+      agent-research:
+        condition: service_healthy
+      agent-data:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  chroma_data:
